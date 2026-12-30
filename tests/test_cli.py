@@ -101,3 +101,9 @@ def test_evaluate_writes_the_report(folder, tmp_path, monkeypatch):
     result = run(app, ["figure", "--scores", str(out), "--out", str(picture)])
     assert result.exit_code == 0, result.output
     assert picture.read_bytes().startswith(b"\x89PNG")
+
+
+def test_help_shows_every_word():
+    # Typer reads square brackets in a help text as markup and drops them.
+    for command in app.registered_commands:
+        assert "[" not in command.callback.__doc__

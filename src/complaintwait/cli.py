@@ -118,7 +118,7 @@ def evaluate(folder: DataPath = DEFAULT_DATA, out: Path = Path("reports/scores.j
 def figure(
     scores: Path = Path("reports/scores.json"), out: Path = Path("reports/stated_and_real.png")
 ) -> None:
-    """Draw stated against real waits. Needs `pip install -e ".[plot]"`."""
+    """Draw stated against real waits. Needs matplotlib, see the README."""
     from complaintwait.figure import draw
 
     if not scores.exists():
