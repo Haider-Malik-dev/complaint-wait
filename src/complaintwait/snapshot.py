@@ -74,6 +74,10 @@ def busy(table: pd.DataFrame, rows: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+# Half of all closings on five days: these are closed in piles, not one by one.
+BATCH_SHARE = 0.5
+
+
 def share_on_busiest_days(seen: pd.DataFrame, days: int = 5, at_least: int = 50) -> pd.Series:
     """Per kind of complaint, the share of its closings that fell on its five busiest closing days.
 

@@ -85,9 +85,12 @@ class CurvePerGroup:
         return self
 
     def find(self, row: dict) -> tuple[Curve, list[str]]:
-        """The curve for one request, and the columns that chose it (none for the overall one)."""
+        """The curve for one request, and the columns that chose it (none for the overall one).
+
+        A column that is missing from `row`, such as an unknown borough, is skipped.
+        """
         for level, curves in zip(self.levels, self.curves_, strict=True):
-            curve = curves.get(tuple(row[column] for column in level))
+            curve = curves.get(tuple(row.get(column) for column in level))
             if curve is not None:
                 return curve, level
         return self.overall_, []

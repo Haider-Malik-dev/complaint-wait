@@ -10,7 +10,7 @@ import pandas as pd
 from complaintwait.curves import CurvePerGroup
 from complaintwait.data import DataError
 from complaintwait.hazard import HazardModel
-from complaintwait.snapshot import busy, seen_on, share_on_busiest_days
+from complaintwait.snapshot import BATCH_SHARE, busy, seen_on, share_on_busiest_days
 
 TUNING_START = pd.Timestamp("2024-07-01")
 TEST_START = pd.Timestamp("2025-01-01")
@@ -276,9 +276,6 @@ def evaluate(table: pd.DataFrame, fetched: pd.Timestamp, names: list[str] | None
         report["kinds"] = _kinds(chosen, before, test, limit=15)
         report["trouble"] = trouble(chosen, before, test)
     return report
-
-
-BATCH_SHARE = 0.5
 
 
 def trouble(forecast, before: pd.DataFrame, test: pd.DataFrame) -> dict:

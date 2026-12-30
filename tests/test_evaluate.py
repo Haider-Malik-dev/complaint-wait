@@ -65,7 +65,7 @@ def test_a_nine_in_ten_figure_that_is_too_low_costs_more_than_one_too_high():
 
 
 @pytest.mark.parametrize(
-    "make", [lambda: CurvePerGroup(ev.BY_DETAIL_AND_BOROUGH, 20), lambda: HazardModel(trees=10)]
+    "make", [lambda: CurvePerGroup(ev.BY_DETAIL_AND_BOROUGH, 20), lambda: HazardModel(trees=3)]
 )
 def test_what_happens_after_the_cut_off_does_not_change_a_forecast(two_years, make):
     other = with_another_future(two_years, ev.TEST_START)
@@ -88,7 +88,7 @@ def test_tuning_never_reads_the_test_period(two_years):
 
 
 def test_the_report_covers_every_model_and_kind(two_years, monkeypatch):
-    monkeypatch.setitem(ev.CANDIDATES, ev.LEARNED, lambda: HazardModel(trees=10))
+    monkeypatch.setitem(ev.CANDIDATES, ev.LEARNED, lambda: HazardModel(trees=3))
     report = ev.evaluate(two_years, FETCHED)
     assert list(report["models"]) == ev.REPORTED
     chosen = report["models"][ev.CHOSEN]
