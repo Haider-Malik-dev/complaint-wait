@@ -95,3 +95,9 @@ def test_evaluate_writes_the_report(folder, tmp_path, monkeypatch):
     assert result.exit_code == 0, result.output
     assert "Brier score lower by" in result.output
     assert json.loads(out.read_text())["cleaning"]["rows"] == 1500
+
+    pytest.importorskip("matplotlib")
+    picture = tmp_path / "waits.png"
+    result = run(app, ["figure", "--scores", str(out), "--out", str(picture)])
+    assert result.exit_code == 0, result.output
+    assert picture.read_bytes().startswith(b"\x89PNG")

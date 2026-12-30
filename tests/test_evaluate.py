@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -64,6 +66,15 @@ def test_a_nine_in_ten_figure_that_is_too_low_costs_more_than_one_too_high():
     assert ev.pinball(np.array([900.0]), np.array([np.inf]), 0.9) == 0.0
 
 
+def test_a_request_without_a_figure_does_not_count_as_a_kept_promise():
+    days, never = np.array([1.0, 5.0, 900.0]), np.array([2.0, 2.0, np.inf])
+    claims = ev._claims(days, np.zeros(3), never, never)
+    assert claims["closed_within_the_nine_in_ten_figure"] == 0.5
+    assert claims["no_nine_in_ten_figure"] == pytest.approx(1 / 3)
+    claims = ev._claims(days[2:], np.zeros(1), never[2:], never[2:])
+    assert claims["closed_within_the_nine_in_ten_figure"] is None
+
+
 @pytest.mark.parametrize(
     "make", [lambda: CurvePerGroup(ev.BY_DETAIL_AND_BOROUGH, 20), lambda: HazardModel(trees=3)]
 )
@@ -100,6 +111,11 @@ def test_the_report_covers_every_model_and_kind(two_years, monkeypatch):
     assert report["models"]["one curve for everything"]["concordance"] == 0.5
     assert len(report["kinds"]) == 4
     assert report["trouble"]["closed in batches before 2025"] is None
+    reliability = [
+        kind["closed_within_the_nine_in_ten_figure"] for kind in report["least_reliable"]
+    ]
+    assert reliability == sorted(reliability)
+    assert json.dumps(report, allow_nan=False)
 
 
 def test_the_report_refuses_data_fetched_too_early(two_years):

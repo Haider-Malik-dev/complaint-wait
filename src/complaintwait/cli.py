@@ -11,7 +11,6 @@ import pandas as pd
 import typer
 
 from complaintwait import data
-from complaintwait import evaluate as ev
 from complaintwait.answer import Waits, describe
 from complaintwait.kinds import search
 
@@ -77,6 +76,8 @@ def tune(
     out: Path = Path("reports/tuning.json"),
 ) -> None:
     """Score the candidates on requests made in the second half of 2024."""
+    from complaintwait import evaluate as ev  # here and below: slow to load, not needed to check
+
     table, _, _ = _load(folder)
     if unknown := set(only or []) - set(ev.CANDIDATES):
         raise _fail(f"unknown candidate {', '.join(unknown)}; known: {', '.join(ev.CANDIDATES)}")
@@ -87,6 +88,8 @@ def tune(
 @app.command()
 def evaluate(folder: DataPath = DEFAULT_DATA, out: Path = Path("reports/scores.json")) -> None:
     """Score the models on requests made from January to June 2025."""
+    from complaintwait import evaluate as ev
+
     table, fetched, rules = _load(folder)
     try:
         report = {"cleaning": rules} | ev.evaluate(table, fetched)
@@ -112,8 +115,23 @@ def evaluate(folder: DataPath = DEFAULT_DATA, out: Path = Path("reports/scores.j
 
 
 @app.command()
+def figure(
+    scores: Path = Path("reports/scores.json"), out: Path = Path("reports/stated_and_real.png")
+) -> None:
+    """Draw stated against real waits. Needs `pip install -e ".[plot]"`."""
+    from complaintwait.figure import draw
+
+    if not scores.exists():
+        raise _fail(f"{scores} not found. Run `complaintwait evaluate` first.")
+    kinds = json.loads(scores.read_text(encoding="utf-8"))["kinds"]
+    typer.echo(f"saved {draw(kinds, out)}")
+
+
+@app.command()
 def train(folder: DataPath = DEFAULT_DATA, out: Path = DEFAULT_MODEL) -> None:
     """Draw the curves from every request there is, followed until the day of the download."""
+    from complaintwait import evaluate as ev
+
     table, fetched, _ = _load(folder)
     waits = Waits.from_table(ev.CANDIDATES[ev.CHOSEN](), table, fetched)
     out.parent.mkdir(parents=True, exist_ok=True)

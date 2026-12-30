@@ -152,14 +152,25 @@ def pinball(days: np.ndarray, stated: np.ndarray, share: float) -> np.ndarray:
     return np.maximum(share * gap, (share - 1) * gap)
 
 
+def _share(kept: np.ndarray, given: np.ndarray) -> float | None:
+    return float(kept[given].mean()) if given.any() else None
+
+
 def _claims(days: np.ndarray, low: np.ndarray, half: np.ndarray, most: np.ndarray) -> dict:
-    """How often the real wait keeps to what was stated."""
+    """How often the real wait keeps to what was stated.
+
+    Some kinds are left open so often that no figure is given. Nothing was promised for those, so
+    they are counted apart and do not pass as kept.
+    """
     error = np.abs(np.minimum(days, LONGEST) - np.minimum(half, LONGEST))
+    has_half, has_most = np.isfinite(half), np.isfinite(most)
     return {
         "requests": len(days),
-        "closed_within_the_half_figure": float(np.mean(days <= half)),
-        "closed_within_the_nine_in_ten_figure": float(np.mean(days <= most)),
-        "inside_the_80_percent_range": float(np.mean((days >= low) & (days <= most))),
+        "closed_within_the_half_figure": _share(days <= half, has_half),
+        "closed_within_the_nine_in_ten_figure": _share(days <= most, has_most),
+        "inside_the_80_percent_range": _share((days >= low) & (days <= most), has_most),
+        "no_half_figure": float(1 - has_half.mean()),
+        "no_nine_in_ten_figure": float(1 - has_most.mean()),
         "median_error_days": float(np.median(error)),
     }
 
@@ -176,7 +187,6 @@ def score(forecast, rows: pd.DataFrame, moment: pd.Timestamp) -> tuple[dict, np.
             zip([f"{h:.3g}" for h in HORIZONS], np.nanmean(misses, axis=0).tolist(), strict=True)
         ),
         **_claims(days, low, half, most),
-        "no_nine_in_ten_figure": float(np.mean(np.isinf(most))),
         "pinball_half_days": float(pinball(days, half, 0.5).mean()),
         "pinball_nine_in_ten_days": float(pinball(days, most, 0.9).mean()),
         "concordance": right / pairs,
@@ -213,26 +223,35 @@ def compare(first: np.ndarray, second: np.ndarray, created: pd.Series, seed: int
     return {"lower_by": float(gap.mean()), "low": float(low), "high": float(high)}
 
 
-def _kinds(forecast, before: pd.DataFrame, rows: pd.DataFrame, limit: int) -> list[dict]:
-    """The most common kinds of complaint in the test period: what was stated and what happened."""
-    days = rows["days"].to_numpy()
+def _figure(days: float) -> float | None:
+    """Days for the report. JSON has no infinity, so "never reached" becomes null."""
+    return float(days) if np.isfinite(days) else None
+
+
+def by_kind(forecast, before: pd.DataFrame, test: pd.DataFrame) -> list[dict]:
+    """Per type, most common first: what was stated and what happened."""
+    days = test["days"].to_numpy()
     low, half, most = (forecast.within(share) for share in (0.1, 0.5, 0.9))
+    seen = before.groupby(TYPE).size().to_dict()
+    busiest = share_on_busiest_days(before).to_dict()
     out = []
-    for (agency, name), at in rows.groupby(TYPE).indices.items():
+    for key, at in test.groupby(TYPE).indices.items():
         real = np.sort(days[at])
         out.append(
             {
-                "agency": agency,
-                "type": name,
-                "in_training": int(((before[TYPE] == [agency, name]).all(axis=1)).sum()),
-                "stated_half": float(np.median(half[at])),
-                "stated_nine_in_ten": float(np.median(most[at])),
-                "real_half": float(real[int(np.ceil(0.5 * len(at))) - 1]),
-                "real_nine_in_ten": float(real[int(np.ceil(0.9 * len(at))) - 1]),
+                "agency": key[0],
+                "type": key[1],
+                "in_training": seen.get(key, 0),
+                "closed_in_batches": busiest.get(key, 0) >= BATCH_SHARE,
+                # Boroughs and details have their own figures; this is the one in the middle.
+                "stated_half": _figure(np.median(half[at])),
+                "stated_nine_in_ten": _figure(np.median(most[at])),
+                "real_half": _figure(real[int(np.ceil(0.5 * len(at))) - 1]),
+                "real_nine_in_ten": _figure(real[int(np.ceil(0.9 * len(at))) - 1]),
                 **_claims(days[at], low[at], half[at], most[at]),
             }
         )
-    return sorted(out, key=lambda kind: -kind["requests"])[:limit]
+    return sorted(out, key=lambda kind: -kind["requests"])
 
 
 def evaluate(table: pd.DataFrame, fetched: pd.Timestamp, names: list[str] | None = None) -> dict:
@@ -273,7 +292,17 @@ def evaluate(table: pd.DataFrame, fetched: pd.Timestamp, names: list[str] | None
             )
     report["brier_gains_95pct"] = gains
     if CHOSEN in misses:
-        report["kinds"] = _kinds(chosen, before, test, limit=15)
+        kinds = by_kind(chosen, before, test)
+        report["kinds"] = kinds[:15]
+        report["least_reliable"] = sorted(
+            (
+                kind
+                for kind in kinds
+                if kind["requests"] >= 100 and kind["no_nine_in_ten_figure"] < 0.5
+            ),
+            key=lambda kind: kind["closed_within_the_nine_in_ten_figure"],
+        )[:10]
+        report["closed_in_batches"] = [kind for kind in kinds if kind["closed_in_batches"]]
         report["trouble"] = trouble(chosen, before, test)
     return report
 

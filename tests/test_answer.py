@@ -47,6 +47,7 @@ def test_everyday_words_find_the_city_name(words, types, by_type):
         (2.0, "2 days"),
         (2.01, "3 days"),
         (1 / 1440, "1 minute"),
+        (200, "7 months"),
     ],
 )
 def test_lengths_are_rounded_up(days, text):
@@ -64,7 +65,7 @@ def test_the_wait_so_far_is_put_in_words():
     )
     assert "about 5 in 100 are still open: unusual" in describe(curve, 95)[1]
     assert "rough guess" in describe(curve, 95)[-1]
-    assert describe(curve, 200)[-1] == "None of the 100 requests was still open after 200 days."
+    assert describe(curve, 200)[-1] == "None of the 100 requests was still open after 7 months."
 
 
 def test_requests_that_are_never_closed_are_not_given_a_figure():

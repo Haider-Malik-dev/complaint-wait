@@ -98,15 +98,24 @@ class Match:
         return title
 
 
+# Unit, its size in days, and the count from which the next unit reads better.
+UNITS = [
+    ("minute", 1 / 1440, 90),
+    ("hour", 1 / 24, 48),
+    ("day", 1.0, 120),
+    ("month", 365.25 / 12, np.inf),
+]
+
+
 def length(days: float) -> str:
     """A wait in words, rounded up, so that "within 3 days" stays true."""
     if days <= 0:
         return "the moment they are made"
-    for unit, size, most in (("minute", 1 / 1440, 90), ("hour", 1 / 24, 48), ("day", 1.0, np.inf)):
+    for unit, size, most in UNITS:
         count = int(np.ceil(days / size - 1e-9))
         if count < most:
             return f"{count} {unit}{'' if count == 1 else 's'}"
-    raise ValueError(days)
+    raise ValueError(f"not a length of time: {days}")
 
 
 def _by(days: float, more: bool = False) -> str:
@@ -124,7 +133,7 @@ def in_a_hundred(share: float) -> str:
 def describe(curve: Curve, already: float | None = None) -> list[str]:
     """The usual wait, and with `already` how unusual that is and what to expect from here."""
     half, most = curve.within(0.5), curve.within(0.9)
-    never = f"stay open longer than the {curve.longest:.0f} days covered"
+    never = f"stay open longer than the {length(curve.longest)} covered"
     if np.isinf(half):
         lines = [f"More than half {never}."]
     elif np.isinf(most):

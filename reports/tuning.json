@@ -1,0 +1,14 @@
+{
+  "one curve for everything": 0.14826344357658094,
+  "curve per type, open requests ignored": 0.07617080734226837,
+  "curve per type": 0.0721319073293532,
+  "curve per type and borough": 0.07031131079804544,
+  "curve per detail": 0.07053926162237742,
+  "curve per detail and borough, 50 or more": 0.0694109667754006,
+  "curve per detail and borough, 20 or more": 0.06792625739385344,
+  "curve per detail and borough, 10 or more": 0.06754493647905152,
+  "boosting, 75 trees": 0.06649850813649932,
+  "boosting, 150 trees": 0.06609429617549067,
+  "boosting, 150 trees, not told how busy": 0.06735090921333069,
+  "boosting, 300 trees": 0.06586844026550062
+}
