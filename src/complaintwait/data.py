@@ -73,9 +73,11 @@ def fetch_month(month: str, get: Callable[[str], bytes] = _get, tries: int = 4) 
             problem = str(error)
             continue
         found = sum(1 for _ in csv.reader(io.StringIO(body.decode("utf-8")))) - 1
-        if found == expected:
+        if found == expected and body.endswith(b"\n"):
             return body
         problem = f"got {found} rows, the server has {expected}"
+        if found == expected:
+            problem = "the last row is cut off"
     raise DataError(f"{month}: {problem}")
 
 

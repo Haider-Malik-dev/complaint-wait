@@ -109,6 +109,13 @@ def test_an_answer_cut_short_is_fetched_again(monkeypatch):
         fetch_month("2024-01", Server(cut=9))
 
 
+def test_a_last_row_cut_in_the_middle_is_noticed(monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
+    server = Server()
+    with pytest.raises(DataError, match="last row is cut off"):
+        fetch_month("2024-01", lambda url: server(url)[:-4] if "count" not in url else server(url))
+
+
 def test_download_keeps_finished_months_and_load_reads_them(tmp_path):
     server = Server()
     download(tmp_path, "2024-01", "2024-02", get=server)
