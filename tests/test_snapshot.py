@@ -1,23 +1,10 @@
 import numpy as np
 import pandas as pd
 
-from complaintwait.snapshot import BUSY_COLUMNS, busy, seen_on
+from complaintwait.snapshot import BUSY_COLUMNS, busy, seen_on, share_on_busiest_days
+from tests.conftest import with_another_future
 
 CUT = pd.Timestamp("2024-07-01")
-
-
-def with_another_future(table: pd.DataFrame, moment: pd.Timestamp) -> pd.DataFrame:
-    """The same past, and a different story after `moment`: requests that were open then get other
-    closing dates or none, and the requests made later are replaced."""
-    past = table[table["created"] < moment].copy()
-    unknown = ~(past["closed"] <= moment)
-    past.loc[unknown, "closed"] = [
-        moment + pd.Timedelta(hours=1 + i) if i % 2 else pd.NaT for i in range(unknown.sum())
-    ]
-    later = table[table["created"] >= moment].sample(frac=0.5, random_state=1).copy()
-    later["closed"] = later["created"]
-    later["type"] = "street condition"
-    return pd.concat([past, later]).sort_values("created").reset_index(drop=True)
 
 
 def test_a_request_closed_after_the_cut_off_counts_as_open(table):
@@ -58,3 +45,15 @@ def test_busy_notices_a_rush():
     assert result["type_new"].iloc[-1] > 4
     assert abs(result.loc[rows["created"] == "2024-03-20", "type_new"].iloc[0] - 1) < 0.01
     assert result["type_new"].iloc[:50].isna().all()  # no history yet
+
+
+def test_a_pile_closed_on_one_day_stands_out():
+    made = pd.Series(pd.date_range("2024-01-01", periods=100, freq="D"))
+    steady = pd.DataFrame({"closed": made + pd.Timedelta(days=2), "type": "steady"})
+    piled = pd.DataFrame({"closed": pd.Timestamp("2024-06-01"), "type": ["piled"] * 100})
+    rare = pd.DataFrame({"closed": made.head(9), "type": "rare"})
+    rows = pd.concat([steady, piled, rare]).assign(agency="DOT", done=True)
+    share = share_on_busiest_days(rows)
+    assert share["DOT", "piled"] == 1.0
+    assert share["DOT", "steady"] == 0.05
+    assert ("DOT", "rare") not in share

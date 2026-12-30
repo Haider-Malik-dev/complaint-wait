@@ -72,3 +72,15 @@ def busy(table: pd.DataFrame, rows: pd.DataFrame) -> pd.DataFrame:
             values[now - history < begins] = np.nan
             out.loc[part.index, [f"{level}_{w}" for w in ("new", "growth", "recent_wait")]] = values
     return out
+
+
+def share_on_busiest_days(seen: pd.DataFrame, days: int = 5, at_least: int = 50) -> pd.Series:
+    """Per kind of complaint, the share of its closings that fell on its five busiest closing days.
+
+    A high share means that somebody closes a pile of old requests at once, now and then.
+    """
+    closed = seen[seen["done"]]
+    per_day = closed.groupby(["agency", "type", closed["closed"].dt.normalize()]).size()
+    kinds = per_day.groupby(["agency", "type"])
+    total = kinds.sum()
+    return (kinds.apply(lambda counts: counts.nlargest(days).sum()) / total)[total >= at_least]
