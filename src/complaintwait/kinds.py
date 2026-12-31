@@ -12,21 +12,30 @@ EVERYDAY = {
     "bin": "trash",
     "blocked": "clogged",
     "bulb": "lamp",
+    "car": "vehicle",
     "cockroach": "pests",
     "drain": "catch basin",
     "garbage": "trash",
     "gutter": "catch basin",
     "heating": "heat",
+    "homeless": "encampment",
+    "leaking": "leak",
+    "lift": "elevator",
     "mice": "mouse",
+    "mould": "mold",
+    "neighbour": "residential",
+    "neighbor": "residential",
     "pavement": "sidewalk",
-    "rats": "rat",
     "rubbish": "trash",
+    "smell": "odor",
     "streetlight": "street light",
 }
+# The same for two words that mean something else together.
+PHRASES = {"traffic light": "traffic signal"}
 # fmt: off
 IGNORED = {
     "a", "an", "and", "at", "broken", "in", "is", "my", "no", "not", "of", "on", "or", "out",
-    "problem", "the", "with", "working",
+    "people", "person", "problem", "the", "with", "working",
 }
 # fmt: on
 
@@ -49,8 +58,15 @@ def _has(text: str, word: str) -> bool:
 
 
 def spoken(words: str) -> list[str]:
-    """The words that carry meaning, in lower case."""
-    return [w for w in re.findall(r"[a-z0-9]+", words.lower()) if w not in IGNORED]
+    """The words that carry meaning, in lower case and without the s of a plural.
+
+    A word is looked up by how it begins, so "light" also finds "lights", and not the reverse.
+    """
+    found = [w for w in re.findall(r"[a-z0-9]+", words.lower()) if w not in IGNORED]
+    text = " ".join(re.sub(r"(?<=[a-z]{2}[^s])s$", "", word) for word in found)
+    for phrase, name in PHRASES.items():
+        text = text.replace(phrase, name)
+    return text.split()
 
 
 def search(kinds: pd.DataFrame, words: str) -> tuple[pd.DataFrame, bool]:
@@ -61,11 +77,22 @@ def search(kinds: pd.DataFrame, words: str) -> tuple[pd.DataFrame, bool]:
         return kinds.head(0), False
     text = kinds["type"] + " " + kinds["detail"]
     known = sorted(set(re.findall(r"[a-z0-9]+", " ".join(text))))
-    asked = [_spelled(word, known) for word in asked]
+    asked = [_spelled(word, known) for word in _joined(asked, known)]
     by_type = kinds["type"].map(lambda line: all(_has(line, w) for w in asked))
     if by_type.any():
         return kinds[by_type], True
     return kinds[text.map(lambda line: all(_has(line, w) for w in asked))], False
+
+
+def _joined(asked: list[str], known: list[str]) -> list[str]:
+    """Two words in a row become one where the city writes them as one, as in "pot hole"."""
+    out: list[str] = []
+    for word in asked:
+        if out and out[-1] + word in known:
+            out[-1] += word
+        else:
+            out.append(word)
+    return out
 
 
 def _spelled(word: str, known: list[str]) -> str:
