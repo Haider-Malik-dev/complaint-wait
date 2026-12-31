@@ -1,5 +1,7 @@
 import json
+from pathlib import Path
 
+import joblib
 import pandas as pd
 import pytest
 from typer.testing import CliRunner
@@ -67,6 +69,35 @@ def test_check_refuses_what_it_does_not_know(model, args, message):
     result = run(app, ["check", *args, "--model", str(model)])
     assert result.exit_code == 2
     assert message in result.output
+
+
+@pytest.mark.parametrize("command", ["check", "kinds"])
+@pytest.mark.parametrize("content", ["cut short", b"", b"not a model", "something else"])
+def test_a_model_file_that_cannot_be_used_is_named(model, tmp_path, command, content):
+    path = tmp_path / "waits.joblib"
+    if content == "cut short":
+        path.write_bytes(model.read_bytes()[:3000])
+    elif content == "something else":
+        joblib.dump({"agency": "DOT"}, path)
+    else:
+        path.write_bytes(content)
+    result = run(app, [command, "heating", "--model", str(path)])
+    assert result.exit_code == 2
+    assert result.stderr.startswith(f"{path} ")
+    assert "complaintwait train" in result.stderr
+
+
+def test_training_that_is_stopped_keeps_the_old_model(folder, tmp_path, monkeypatch):
+    path = tmp_path / "waits.joblib"
+    path.write_bytes(b"the old model")
+
+    def stopped(waits, target, **options):
+        Path(target).write_bytes(b"half")
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("complaintwait.cli.joblib.dump", stopped)
+    run(app, ["train", "--data", str(folder), "--out", str(path)])
+    assert path.read_bytes() == b"the old model"
 
 
 def test_kinds_lists_the_names_the_city_uses(model):

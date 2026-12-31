@@ -40,7 +40,14 @@ def _load(folder: Path) -> tuple[pd.DataFrame, pd.Timestamp, dict[str, int]]:
 def _waits(model: Path) -> Waits:
     if not model.exists():
         raise _fail(f"{model} not found. Run `complaintwait train` first.")
-    return joblib.load(model)
+    try:
+        # joblib files run code when loaded. Only open models you trained yourself.
+        waits = joblib.load(model)
+    except Exception as error:  # a file that is cut short or not a model can raise anything
+        raise _fail(f"{model} is not a readable model. Run `complaintwait train` again.") from error
+    if not isinstance(waits, Waits):
+        raise _fail(f"{model} holds something else than waits. Run `complaintwait train` again.")
+    return waits
 
 
 def _write(report: dict, out: Path) -> None:
@@ -140,7 +147,10 @@ def train(folder: DataPath = DEFAULT_DATA, out: Path = DEFAULT_MODEL) -> None:
     table, fetched, _ = _load(folder)
     waits = Waits.from_table(ev.CANDIDATES[ev.CHOSEN](), table, fetched)
     out.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(waits, out, compress=3)
+    # Renamed only once it is complete, so stopping here leaves the model of last time.
+    partial = out.with_name(out.name + ".part")
+    joblib.dump(waits, partial, compress=3)
+    partial.replace(out)
     typer.echo(f"saved {out}, from requests made {waits.first} to {waits.last}")
 
 
