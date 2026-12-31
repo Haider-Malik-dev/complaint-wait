@@ -5,7 +5,9 @@ import urllib.parse
 import pandas as pd
 import pytest
 
+from complaintwait import data
 from complaintwait.data import COLUMNS, DataError, clean, download, fetch_month, load, month_query
+from complaintwait.snapshot import seen_on
 
 FETCHED = pd.Timestamp("2024-12-31")
 
@@ -128,6 +130,26 @@ def test_download_keeps_finished_months_and_load_reads_them(tmp_path):
     _, fetched, rules = load(tmp_path)
     assert fetched == FETCHED
     assert rules["rows"] == 9
+
+
+def test_newer_months_are_not_added_to_an_old_snapshot(tmp_path, monkeypatch):
+    server = Server()
+    monkeypatch.setattr(data, "_today", lambda: pd.Timestamp("2024-02-20"))
+    download(tmp_path, "2024-01", "2024-02", get=server)
+    download(tmp_path, "2024-01", "2024-02", get=server)  # goes on the same day, as before
+
+    monkeypatch.setattr(data, "_today", lambda: pd.Timestamp("2024-04-10"))
+    with pytest.raises(DataError, match=r"on 2024-02-20, .* --again"):
+        download(tmp_path, "2024-01", "2024-03", get=server)
+    assert [path.stem for path in sorted(tmp_path.glob("*.csv"))] == ["2024-01", "2024-02"]
+
+    asked = len(server.asked)
+    for _ in range(2):  # the second time there is nothing left to do
+        download(tmp_path, "2024-02", "2024-03", get=server, again=True)
+    assert len(server.asked) == asked + 6
+    table, fetched, _ = load(tmp_path)
+    assert fetched == pd.Timestamp("2024-04-10")
+    assert (seen_on(table, fetched)["created"].dt.month == 3).sum() == 3
 
 
 def test_an_empty_folder_is_refused(tmp_path):

@@ -126,6 +126,16 @@ complaintwait figure
 pytest                               # invented requests, no download
 ```
 
+To bring the figures up to date, fetch every month again and draw the curves anew:
+
+```bash
+complaintwait download --last 2026-12 --again
+complaintwait train
+```
+
+All months have to show the city on the same day. Adding newer ones to an old download is refused,
+because requests made after its day would be left out without a word.
+
 `tune` takes about seven minutes and `evaluate` about two on an old laptop (Intel Core i5-4300M, no
 GPU). The portal changes old records now and then, so a later download gives slightly different
 numbers. Mine is from 30 December 2026.
@@ -178,7 +188,7 @@ The city's `status` column is not used. It shows today's state, without saying s
 - The sample is about 3% of all requests, picked by the last two digits of the request number. A kind
   needs 20 requests in the sample to get a figure of its own, so about 670 in the whole city over the
   two years.
-- The figures follow a change of pace only when you download newer months and train again. Drawing
+- The figures follow a change of pace only when you download the months again and train. Drawing
   them again every month is the first thing I would try next.
 
 ## Data

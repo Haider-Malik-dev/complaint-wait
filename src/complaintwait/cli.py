@@ -54,10 +54,15 @@ def download(
     folder: DataPath = DEFAULT_DATA,
     first: Annotated[str, typer.Option(help="First month")] = data.FIRST_MONTH,
     last: Annotated[str, typer.Option(help="Last month")] = data.LAST_MONTH,
+    again: Annotated[
+        bool, typer.Option("--again", help="Replace the months fetched on an earlier day")
+    ] = False,
 ) -> None:
     """Fetch about 3% of all requests, month by month. Months already there are kept."""
     try:
-        data.download(folder, first, last, say=typer.echo)
+        data.download(folder, first, last, say=typer.echo, again=again)
+    except data.StaleError as error:
+        raise _fail(str(error)) from error
     except data.DataError as error:
         raise _fail(f"{error}. Run the command again to go on from there.") from error
 

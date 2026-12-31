@@ -39,6 +39,10 @@ class DataError(ValueError):
     """The input is not something this package can read, with a message that says why."""
 
 
+class StaleError(DataError):
+    """The months on disk are from an earlier day than the months asked for."""
+
+
 def _get(url: str) -> bytes:
     with urllib.request.urlopen(url, timeout=120) as response:
         return response.read()
@@ -81,18 +85,47 @@ def fetch_month(month: str, get: Callable[[str], bytes] = _get, tries: int = 4) 
     raise DataError(f"{month}: {problem}")
 
 
+def _today() -> pd.Timestamp:
+    return pd.Timestamp(f"{datetime.now(UTC):%Y-%m-%d}")
+
+
+def _months(folder: Path) -> list[Path]:
+    return sorted(folder.glob("20??-??.csv"))
+
+
+def _fetched(folder: Path) -> pd.Timestamp:
+    return pd.Timestamp(json.loads((folder / "snapshot.json").read_text())["fetched"])
+
+
 def download(
     folder: Path,
     first: str = FIRST_MONTH,
     last: str = LAST_MONTH,
     get: Callable[[str], bytes] = _get,
     say: Callable[[str], None] = lambda text: None,
+    again: bool = False,
 ) -> None:
-    """Write one CSV per month and note the day of the download. Finished months are kept."""
+    """Write one CSV per month and note the day of the download. Finished months are kept.
+
+    All months together show the city on one day, and nothing later can be used. With `again` the
+    months of an earlier day are replaced, including those outside `first` and `last`.
+    """
     folder.mkdir(parents=True, exist_ok=True)
     note = folder / "snapshot.json"
+    if note.exists() and _fetched(folder) < _today():
+        after = pd.Timestamp(last + "-01") + pd.offsets.MonthBegin(1)
+        if again:
+            old = _months(folder)
+            first, last = min([first, *(p.stem for p in old)]), max([last, *(p.stem for p in old)])
+            for path in (note, *old):
+                path.unlink()
+        elif after > _fetched(folder):
+            raise StaleError(
+                f"the months in {folder} show the city on {_fetched(folder):%Y-%m-%d}, so requests "
+                f"made after that day would be left out. Add --again to fetch every month anew"
+            )
     if not note.exists():
-        note.write_text(json.dumps({"fetched": f"{datetime.now(UTC):%Y-%m-%d}"}) + "\n")
+        note.write_text(json.dumps({"fetched": f"{_today():%Y-%m-%d}"}) + "\n")
     for month in pd.period_range(first, last, freq="M").astype(str):
         path = folder / f"{month}.csv"
         if path.exists():
@@ -105,13 +138,13 @@ def download(
 
 def load(folder: Path) -> tuple[pd.DataFrame, pd.Timestamp, dict[str, int]]:
     """Every downloaded month as one clean table, the day it was fetched, and what was changed."""
-    files = sorted(folder.glob("20??-??.csv"))
+    files = _months(folder)
     if not files or not (folder / "snapshot.json").exists():
         raise DataError(f"no downloaded months in {folder}")
     raw = pd.concat(
         [pd.read_csv(file, dtype=str, keep_default_na=False) for file in files], ignore_index=True
     )
-    fetched = pd.Timestamp(json.loads((folder / "snapshot.json").read_text())["fetched"])
+    fetched = _fetched(folder)
     table, rules = clean(raw, fetched)
     return table, fetched, rules
 
