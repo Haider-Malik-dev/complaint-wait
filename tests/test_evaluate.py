@@ -101,7 +101,7 @@ def test_tuning_never_reads_the_test_period(two_years):
 def test_the_report_covers_every_model_and_kind(two_years, monkeypatch):
     monkeypatch.setitem(ev.CANDIDATES, ev.LEARNED, lambda: HazardModel(trees=3))
     report = ev.evaluate(two_years, FETCHED)
-    assert list(report["models"]) == ev.REPORTED
+    assert list(report["models"]) == [*ev.REPORTED, ev.REDRAWN]
     chosen = report["models"][ev.CHOSEN]
     assert chosen["requests"] == report["requests"]["test"]
     # The invented waits do not change over time, so the claims should hold.
@@ -121,3 +121,24 @@ def test_the_report_covers_every_model_and_kind(two_years, monkeypatch):
 def test_the_report_refuses_data_fetched_too_early(two_years):
     with pytest.raises(DataError, match="too early"):
         ev.evaluate(two_years, pd.Timestamp("2025-08-01"))
+
+
+def test_curves_redrawn_every_month_see_only_what_was_known_then(two_years):
+    rows = seen_on(two_years, FETCHED)
+    rows = rows[(rows["created"] >= ev.TEST_START) & (rows["created"] < ev.TEST_END)]
+    made = ev.redrawn(two_years, rows, ev.CHOSEN)
+    once = ev.CANDIDATES[ev.CHOSEN]().fit(seen_on(two_years, ev.TEST_START)).predict(rows)
+    january = (rows["created"].dt.month == 1).to_numpy()
+    half = made.within(0.5)
+    np.testing.assert_array_equal(half[january], once.within(0.5)[january])
+    assert (half[~january] != once.within(0.5)[~january]).any()
+
+    # Another story from April on changes nothing for the requests made before May.
+    april = pd.Timestamp("2025-04-01")
+    other = ev.redrawn(with_another_future(two_years, april), rows, ev.CHOSEN)
+    early = (rows["created"] < april + pd.offsets.MonthBegin(1)).to_numpy()
+    np.testing.assert_array_equal(half[early], other.within(0.5)[early])
+    np.testing.assert_array_equal(
+        made.still_open(ev.HORIZONS)[early], other.still_open(ev.HORIZONS)[early]
+    )
+    assert (half[~early] != other.within(0.5)[~early]).any()

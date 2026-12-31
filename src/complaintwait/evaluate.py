@@ -87,6 +87,7 @@ def tune(table: pd.DataFrame, names: list[str], say: Callable[[str], None] = pri
 # Chosen on the tuning window, before anything from 2025 was scored.
 CHOSEN = "curve per detail and borough, 20 or more"
 LEARNED = "boosting, 150 trees"
+REDRAWN = "curve per detail and borough, redrawn every month"
 REPORTED = [
     "one curve for everything",
     "curve per type, open requests ignored",
@@ -228,6 +229,37 @@ def _figure(days: float) -> float | None:
     return float(days) if np.isfinite(days) else None
 
 
+class InParts:
+    """One forecast for all requests, put together from one for each part of them."""
+
+    def __init__(self, parts: list[tuple[np.ndarray, object]]) -> None:
+        self.parts = parts
+        self.count = sum(len(at) for at, _ in parts)
+
+    def still_open(self, days: np.ndarray) -> np.ndarray:
+        out = np.empty((self.count, len(np.atleast_1d(days))))
+        for at, forecast in self.parts:
+            out[at] = forecast.still_open(days)
+        return out
+
+    def within(self, share: float, already: float | None = None) -> np.ndarray:
+        out = np.empty(self.count)
+        for at, forecast in self.parts:
+            out[at] = forecast.within(share, already)
+        return out
+
+
+def redrawn(table: pd.DataFrame, rows: pd.DataFrame, name: str) -> InParts:
+    """Forecasts by curves drawn anew at the start of each month, from the table of that day."""
+    months = rows["created"].dt.to_period("M").to_numpy()
+    parts = []
+    for month in np.unique(months):
+        at = np.flatnonzero(months == month)
+        model = CANDIDATES[name]().fit(seen_on(table, month.start_time))
+        parts.append((at, model.predict(rows.iloc[at])))
+    return InParts(parts)
+
+
 def by_kind(forecast, before: pd.DataFrame, test: pd.DataFrame) -> list[dict]:
     """Per type, most common first: what was stated and what happened."""
     days = test["days"].to_numpy()
@@ -284,8 +316,12 @@ def evaluate(table: pd.DataFrame, fetched: pd.Timestamp, names: list[str] | None
         report["models"][name], misses[name] = score(forecast, test, fetched)
         if name == CHOSEN:
             chosen = forecast
+    if CHOSEN in misses:
+        # Not a candidate for the choice above: the same curves, kept up to date.
+        monthly = redrawn(table, test, CHOSEN)
+        report["models"][REDRAWN], misses[REDRAWN] = score(monthly, test, fetched)
     gains = {}
-    for first, second in (("curve per type", CHOSEN), (CHOSEN, LEARNED)):
+    for first, second in (("curve per type", CHOSEN), (CHOSEN, LEARNED), (CHOSEN, REDRAWN)):
         if first in misses and second in misses:
             gains[f"{second} against {first}"] = compare(
                 misses[first], misses[second], test["created"]

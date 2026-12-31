@@ -883,6 +883,179 @@
           "median_error_days": 45.211825705134004
         }
       }
+    },
+    "curve per detail and borough, redrawn every month": {
+      "brier": 0.06669092037632583,
+      "brier_by_horizon_days": {
+        "0.0417": 0.13208150932004403,
+        "0.25": 0.08196771862524135,
+        "1": 0.07526602214124724,
+        "3": 0.07476959778618686,
+        "7": 0.06457952095082364,
+        "14": 0.0587385528109473,
+        "30": 0.04565607344437716,
+        "60": 0.0348850144991793,
+        "90": 0.032274273808885694
+      },
+      "requests": 52089,
+      "closed_within_the_half_figure": 0.4610211946050096,
+      "closed_within_the_nine_in_ten_figure": 0.869024385435764,
+      "inside_the_80_percent_range": 0.7699055729690303,
+      "no_half_figure": 0.0036284052295110225,
+      "no_nine_in_ten_figure": 0.02614755514600009,
+      "median_error_days": 0.22916666666666669,
+      "pinball_half_days": 6.08015734899154,
+      "pinball_nine_in_ten_days": 4.661062504288422,
+      "concordance": 0.8167952766963136,
+      "concordance_same_type": 0.5829312402956542,
+      "by_agency": {
+        "DCWP": {
+          "requests": 276,
+          "closed_within_the_half_figure": 0.5036231884057971,
+          "closed_within_the_nine_in_ten_figure": 0.9680365296803652,
+          "inside_the_80_percent_range": 0.8538812785388128,
+          "no_half_figure": 0.0,
+          "no_nine_in_ten_figure": 0.2065217391304348,
+          "median_error_days": 3.5246412037037036
+        },
+        "DEP": {
+          "requests": 2848,
+          "closed_within_the_half_figure": 0.5643564356435643,
+          "closed_within_the_nine_in_ten_figure": 0.9040114613180515,
+          "inside_the_80_percent_range": 0.8090974212034384,
+          "no_half_figure": 0.0070224719101124045,
+          "no_nine_in_ten_figure": 0.0196629213483146,
+          "median_error_days": 0.8097222222222221
+        },
+        "DOB": {
+          "requests": 1483,
+          "closed_within_the_half_figure": 0.5340525960890088,
+          "closed_within_the_nine_in_ten_figure": 0.8676880222841226,
+          "inside_the_80_percent_range": 0.7611420612813371,
+          "no_half_figure": 0.0,
+          "no_nine_in_ten_figure": 0.03169251517194871,
+          "median_error_days": 19.915555555555553
+        },
+        "DOE": {
+          "requests": 35,
+          "closed_within_the_half_figure": 0.4857142857142857,
+          "closed_within_the_nine_in_ten_figure": 0.7142857142857143,
+          "inside_the_80_percent_range": 0.6,
+          "no_half_figure": 0.0,
+          "no_nine_in_ten_figure": 0.0,
+          "median_error_days": 23.22127314814815
+        },
+        "DOHMH": {
+          "requests": 1256,
+          "closed_within_the_half_figure": 0.7232441471571907,
+          "closed_within_the_nine_in_ten_figure": 0.932396839332748,
+          "inside_the_80_percent_range": 0.742756804214223,
+          "no_half_figure": 0.047770700636942665,
+          "no_nine_in_ten_figure": 0.09315286624203822,
+          "median_error_days": 1.0431134259259258
+        },
+        "DOT": {
+          "requests": 3231,
+          "closed_within_the_half_figure": 0.4958217270194986,
+          "closed_within_the_nine_in_ten_figure": 0.8863350125944585,
+          "inside_the_80_percent_range": 0.7679471032745592,
+          "no_half_figure": 0.0,
+          "no_nine_in_ten_figure": 0.017022593624264948,
+          "median_error_days": 1.157708333333333
+        },
+        "DPR": {
+          "requests": 1463,
+          "closed_within_the_half_figure": 0.5658914728682171,
+          "closed_within_the_nine_in_ten_figure": 0.8508771929824561,
+          "inside_the_80_percent_range": 0.6478696741854637,
+          "no_half_figure": 0.03007518796992481,
+          "no_nine_in_ten_figure": 0.4545454545454546,
+          "median_error_days": 33.02203703703704
+        },
+        "DSNY": {
+          "requests": 4853,
+          "closed_within_the_half_figure": 0.5427570574902122,
+          "closed_within_the_nine_in_ten_figure": 0.9030114226375908,
+          "inside_the_80_percent_range": 0.7443406022845275,
+          "no_half_figure": 0.0,
+          "no_nine_in_ten_figure": 0.007830208118689508,
+          "median_error_days": 0.8833333333333333
+        },
+        "EDC": {
+          "requests": 310,
+          "closed_within_the_half_figure": 0.04119850187265917,
+          "closed_within_the_nine_in_ten_figure": 0.6222222222222222,
+          "inside_the_80_percent_range": 0.6222222222222222,
+          "no_half_figure": 0.1387096774193548,
+          "no_nine_in_ten_figure": 0.8548387096774194,
+          "median_error_days": 248.33116319444446
+        },
+        "HPD": {
+          "requests": 11478,
+          "closed_within_the_half_figure": 0.48083289771737237,
+          "closed_within_the_nine_in_ten_figure": 0.8950396652427861,
+          "inside_the_80_percent_range": 0.7940894429430738,
+          "no_half_figure": 0.0,
+          "no_nine_in_ten_figure": 0.0006098623453563157,
+          "median_error_days": 2.2957349537037044
+        },
+        "NYPD": {
+          "requests": 24354,
+          "closed_within_the_half_figure": 0.3997700583066437,
+          "closed_within_the_nine_in_ten_figure": 0.841874024800854,
+          "inside_the_80_percent_range": 0.7654594727765459,
+          "no_half_figure": 0.0,
+          "no_nine_in_ten_figure": 0.0,
+          "median_error_days": 0.03909722222222223
+        },
+        "OTI": {
+          "requests": 3,
+          "closed_within_the_half_figure": 0.0,
+          "closed_within_the_nine_in_ten_figure": 0.6666666666666666,
+          "inside_the_80_percent_range": 0.6666666666666666,
+          "no_half_figure": 0.0,
+          "no_nine_in_ten_figure": 0.0,
+          "median_error_days": 13.651134259259258
+        },
+        "TLC": {
+          "requests": 499,
+          "closed_within_the_half_figure": 0.44654088050314467,
+          "closed_within_the_nine_in_ten_figure": 0.8378378378378378,
+          "inside_the_80_percent_range": 0.7387387387387387,
+          "no_half_figure": 0.044088176352705455,
+          "no_nine_in_ten_figure": 0.11022044088176353,
+          "median_error_days": 36.79805555555556
+        }
+      },
+      "already_waiting": {
+        "1 days": {
+          "requests": 20608,
+          "closed_within_the_half_figure": 0.5013494283330879,
+          "closed_within_the_nine_in_ten_figure": 0.8868944523172204,
+          "inside_the_80_percent_range": 0.7704823387393062,
+          "no_half_figure": 0.011112189440993792,
+          "no_nine_in_ten_figure": 0.07545613354037262,
+          "median_error_days": 3.533883101851852
+        },
+        "7 days": {
+          "requests": 8825,
+          "closed_within_the_half_figure": 0.47626938099183336,
+          "closed_within_the_nine_in_ten_figure": 0.8678913953802513,
+          "inside_the_80_percent_range": 0.7480751046872889,
+          "no_half_figure": 0.042606232294617574,
+          "no_nine_in_ten_figure": 0.16113314447592064,
+          "median_error_days": 15.129178240740739
+        },
+        "30 days": {
+          "requests": 4596,
+          "closed_within_the_half_figure": 0.5063778580024068,
+          "closed_within_the_nine_in_ten_figure": 0.8604507564062982,
+          "inside_the_80_percent_range": 0.6881753627662859,
+          "no_half_figure": 0.09595300261096606,
+          "no_nine_in_ten_figure": 0.29525674499564836,
+          "median_error_days": 40.93634837962962
+        }
+      }
     }
   },
   "brier_gains_95pct": {
@@ -895,6 +1068,11 @@
       "lower_by": 0.0021029386633993463,
       "low": 0.0016962478134221,
       "high": 0.0025014751398574997
+    },
+    "curve per detail and borough, redrawn every month against curve per detail and borough, 20 or more": {
+      "lower_by": 0.0013084732415755327,
+      "low": 0.0009873464195031064,
+      "high": 0.0016122405258966175
     }
   },
   "kinds": [

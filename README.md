@@ -31,6 +31,7 @@ the second.
 | Per type, open requests ignored | 43.3% | 85.0% | 6.5 hours | 0.074 | 79.0% |
 | Per type | 44.5% | 86.9% | 6.8 hours | 0.072 | 79.3% |
 | **Per detail and borough** (used) | 45.2% | 86.0% | 5.6 hours | 0.068 | 81.6% |
+| The same, drawn again every month | 46.1% | 86.9% | 5.5 hours | 0.067 | 81.7% |
 | Gradient boosting | 47.8% | 87.0% | 4.9 hours | 0.066 | 82.4% |
 
 The typical miss is the median gap between the "half" figure and the real wait. It is short because
@@ -48,6 +49,11 @@ closed first.
 - **Boosting is not better at everything.** Its "nine in ten" figures cost 5.7 days on average
   against 4.7 for the curves (pinball loss, which punishes a figure that is too short nine times as
   hard as one that is too long).
+- **Fresh curves are slightly better.** Drawn again on the first of each month from the records of
+  that day, they lower the Brier score by 2% (0.0013, 95% interval 0.0010 to 0.0016), and "nine in
+  ten" holds for 84.2% of police complaints instead of 82.8%. That is worth a `download --again` now
+  and then, but "nine in ten" still holds for only 86.9% overall, and for helicopter noise "half"
+  got worse, 4.1% instead of 17.1%.
 - **Detail and borough help.** They lower the Brier score of one curve per type by 6% (0.0041, 95%
   interval 0.0030 to 0.0054).
 - **Keeping a promise is not enough.** One answer for everything holds best, and tells a noise
@@ -136,7 +142,7 @@ complaintwait train
 All months have to show the city on the same day. Adding newer ones to an old download is refused,
 because requests made after its day would be left out without a word.
 
-`tune` takes about seven minutes and `evaluate` about two on an old laptop (Intel Core i5-4300M, no
+`tune` takes about seven minutes and `evaluate` up to five on an old laptop (Intel Core i5-4300M, no
 GPU). The portal changes old records now and then, so a later download gives slightly different
 numbers. Mine is from 30 December 2026.
 
@@ -188,8 +194,8 @@ The city's `status` column is not used. It shows today's state, without saying s
 - The sample is about 3% of all requests, picked by the last two digits of the request number. A kind
   needs 20 requests in the sample to get a figure of its own, so about 670 in the whole city over the
   two years.
-- The figures follow a change of pace only when you download the months again and train. Drawing
-  them again every month is the first thing I would try next.
+- The figures follow a change of pace only when you download the months again and train, and then
+  only in part: new requests are added to 18 months or more of old ones, which count the same.
 
 ## Data
 
