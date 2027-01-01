@@ -48,15 +48,18 @@ class Waits:
 
     def find(self, words: str, borough: str | None = None) -> Match:
         """The kind of complaint meant by everyday words, and the curve for it."""
-        found, by_type = search(self.kinds, words)
+        enough = self.curves.at_least
+        found, by_type = search(self.kinds, words, enough)
         if found.empty:
             raise DataError(f"no kind of complaint matches {words!r}; try fewer or other words")
-        # A type that begins with one of the words comes first, then the most common one.
+        # A type that begins with one of the words comes first, then the most common one. One with
+        # too few requests for figures of its own comes last.
         starts = found["type"].map(lambda name: any(name.startswith(w) for w in spoken(words)))
         types = (
             found.assign(starts=starts)
             .groupby(["agency", "type"])
             .agg(starts=("starts", "max"), requests=("requests", "sum"))
+            .assign(starts=lambda t: t["starts"] & (t["requests"] >= enough))
             .sort_values(["starts", "requests"], ascending=False)
         )
         agency, name = types.index[0]

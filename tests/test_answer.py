@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -21,6 +23,8 @@ KINDS = pd.DataFrame(
         ("DOT", "street light condition", "street light out", 1600),
         ("DOT", "street light condition", "multiple street lights out", 40),
         ("DOT", "street condition", "pothole", 2200),
+        ("HPD", "unsanitary condition", "mold", 2175),
+        ("DOHMH", "mold", "public complaint - comm location", 16),
     ],
     columns=["agency", "type", "detail", "requests"],
 )
@@ -37,6 +41,7 @@ KINDS = pd.DataFrame(
         ("traffic lights", ["traffic signal condition"], True),
         ("abandoned cars", ["abandoned vehicle"], True),
         ("pot holes", ["street condition"], False),
+        ("mould", ["unsanitary condition", "mold"], False),
         ("moon dust", [], False),
         ("the", [], False),
     ],
@@ -96,6 +101,12 @@ def test_the_borough_is_used_when_it_has_enough_requests(waits):
     assert lamps.curve.rows < waits.find("streetlight").curve.rows
     empty = waits.find("streetlight", "staten island")
     assert "too few for this borough alone" in empty.title()
+
+
+def test_a_rare_type_does_not_hide_a_common_detail(waits):
+    match = replace(waits, kinds=KINDS).find("mold")
+    assert match.kind == {"agency": "HPD", "type": "unsanitary condition", "detail": "mold"}
+    assert match.others == ["mold (DOHMH)"]
 
 
 def test_a_word_from_the_detail_picks_the_most_common_match(waits):

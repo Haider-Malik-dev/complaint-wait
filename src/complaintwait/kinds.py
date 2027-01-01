@@ -69,9 +69,13 @@ def spoken(words: str) -> list[str]:
     return text.split()
 
 
-def search(kinds: pd.DataFrame, words: str) -> tuple[pd.DataFrame, bool]:
+def search(kinds: pd.DataFrame, words: str, enough: int = 20) -> tuple[pd.DataFrame, bool]:
     """The kinds whose type and detail contain every word asked for, and whether the type alone
-    does. If it does, kinds that match only through their detail are left out."""
+    does. If it does, kinds that match only through their detail are left out.
+
+    That needs a type with `enough` requests. The health department has a type "mold" with a few
+    requests about shops, and mold at home is a common detail of another type.
+    """
     asked = spoken(words)
     if not asked:
         return kinds.head(0), False
@@ -79,9 +83,10 @@ def search(kinds: pd.DataFrame, words: str) -> tuple[pd.DataFrame, bool]:
     known = sorted(set(re.findall(r"[a-z0-9]+", " ".join(text))))
     asked = [_spelled(word, known) for word in _joined(asked, known)]
     by_type = kinds["type"].map(lambda line: all(_has(line, w) for w in asked))
-    if by_type.any():
+    if kinds.loc[by_type, "requests"].sum() >= enough:
         return kinds[by_type], True
-    return kinds[text.map(lambda line: all(_has(line, w) for w in asked))], False
+    found = text.map(lambda line: all(_has(line, w) for w in asked))
+    return kinds[found], bool(found.any() and by_type[found].all())
 
 
 def _joined(asked: list[str], known: list[str]) -> list[str]:
