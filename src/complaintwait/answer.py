@@ -10,7 +10,7 @@ import pandas as pd
 
 from complaintwait.curves import Curve, CurvePerGroup
 from complaintwait.data import DataError
-from complaintwait.kinds import kinds_table, search, spoken
+from complaintwait.kinds import kinds_table, missing, no_match, search, spoken
 from complaintwait.snapshot import BATCH_SHARE, seen_on, share_on_busiest_days
 
 VERDICTS = [
@@ -49,9 +49,9 @@ class Waits:
     def find(self, words: str, borough: str | None = None) -> Match:
         """The kind of complaint meant by everyday words, and the curve for it."""
         enough = self.curves.at_least
-        found, by_type = search(self.kinds, words, enough)
+        found, by_type, asked = search(self.kinds, words, enough)
         if found.empty:
-            raise DataError(f"no kind of complaint matches {words!r}; try fewer or other words")
+            raise DataError(no_match(self.kinds, words))
         # A type that begins with one of the words comes first, then the most common one. One with
         # too few requests for figures of its own comes last.
         starts = found["type"].map(lambda name: any(name.startswith(w) for w in spoken(words)))
@@ -71,7 +71,10 @@ class Waits:
             kind["borough"] = borough
         curve, level = self.curves.find(kind)
         others = [f"{other} ({who})" for who, other in types.index[1:4]]
-        return Match(kind, curve, level, others, (agency, name) in self.batches)
+        unused = missing(f"{name} {kind.get('detail', '')}", asked)
+        said = re.findall(r"[a-z0-9]+", words.lower())  # "upstairs", where `asked` has "upstair"
+        unused = [next((s for s in said if s.startswith(word)), word) for word in unused]
+        return Match(kind, curve, level, others, (agency, name) in self.batches, unused)
 
 
 @dataclass
@@ -81,6 +84,7 @@ class Match:
     level: list[str]  # the parts of `kind` the curve is about; the others had too few requests
     others: list[str]
     in_batches: bool
+    unused: list[str]  # words asked for that are not in the city's name for it
 
     def title(self) -> str:
         name = self.kind["type"]

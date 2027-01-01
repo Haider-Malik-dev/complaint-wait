@@ -44,11 +44,47 @@ KINDS = pd.DataFrame(
         ("mould", ["unsanitary condition", "mold"], False),
         ("moon dust", [], False),
         ("the", [], False),
+        ("there is no heat", ["heat/hot water"], True),
+        # Words in no name at all are left out, and so is one word too many.
+        ("mold in the bathroom", ["unsanitary condition", "mold"], False),
+        ("my street has a huge pothole", ["street condition"], False),
+        ("car blocking my driveway", ["blocked driveway"], True),
+        ("pothole on the sidewalk", [], False),  # which of the two would be a guess
+        ("huge moon pothole", [], False),
     ],
 )
 def test_everyday_words_find_the_city_name(words, types, by_type):
-    found, only_type = search(KINDS, words)
-    assert (found["type"].tolist(), only_type) == (types, by_type)
+    found = search(KINDS, words)
+    assert (found.kinds["type"].tolist(), found.by_type) == (types, by_type)
+
+
+@pytest.mark.parametrize(
+    ("words", "line"),
+    [
+        ("bar", "noise, barking dog"),  # a short word has to be a whole one
+        ("night", "street light out"),  # a corrected spelling keeps its first letter
+        ("black", "blank out matrix sign"),
+    ],
+)
+def test_a_word_inside_another_word_is_no_match(words, line):
+    kinds = pd.DataFrame([("DEP", "any", line, 90)], columns=KINDS.columns)
+    assert search(kinds, words).kinds.empty
+
+
+@pytest.mark.parametrize(
+    ("words", "name"),
+    [
+        ("roaches", "pests"),
+        ("bed bugs", "pests"),
+        ("missed garbage pickup", "missed collection, trash"),
+        ("sewage backup", "sewer backup"),
+        ("flooded street", "street flooding"),
+        ("brown water", "dirty water"),
+    ],
+)
+def test_more_everyday_words(words, name):
+    kinds = pd.DataFrame([("DEP", "any", name, 90)], columns=KINDS.columns)
+    assert len(search(kinds, words).kinds) == 1
 
 
 @pytest.mark.parametrize(
@@ -107,6 +143,15 @@ def test_a_rare_type_does_not_hide_a_common_detail(waits):
     match = replace(waits, kinds=KINDS).find("mold")
     assert match.kind == {"agency": "HPD", "type": "unsanitary condition", "detail": "mold"}
     assert match.others == ["mold (DOHMH)"]
+
+
+def test_words_left_out_are_named_as_they_were_written(waits):
+    waits = replace(waits, kinds=KINDS)
+    assert waits.find("car blocking my driveway").unused == ["car"]
+    assert waits.find("noisy street upstairs").unused == ["upstairs"]
+    assert waits.find("pothole").unused == []
+    with pytest.raises(DataError, match="has 'pothole' and 'sidewalk' together; try one of them"):
+        waits.find("pothole on the sidewalk")
 
 
 def test_a_word_from_the_detail_picks_the_most_common_match(waits):

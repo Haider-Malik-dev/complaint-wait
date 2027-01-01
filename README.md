@@ -132,6 +132,20 @@ complaintwait figure
 pytest                               # invented requests, no download
 ```
 
+`check` and `kinds` take the words you would use yourself: roaches are "pests" to the city, and a
+missed garbage pickup is a "missed collection". If no kind of complaint has all your words, the one
+with the most of them is used and the rest are named:
+
+```
+$ complaintwait check "my street has a huge pothole" --open-days 2
+No kind of complaint has all your words. Left out: huge.
+Street condition, pothole (DOT). 2,239 requests, July 2023 to June 2025.
+Half are closed within 23 hours, nine in ten within 6 days.
+After 2 days, about 25 in 100 are still open: longer than usual, and still common.
+From here, half are closed within another 3 days. The rest can take far longer.
+Closed means the city closed the ticket. It does not mean the problem was fixed.
+```
+
 To bring the figures up to date, fetch every month again and draw the curves anew:
 
 ```bash

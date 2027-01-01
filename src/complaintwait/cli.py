@@ -12,7 +12,7 @@ import typer
 
 from complaintwait import data
 from complaintwait.answer import Waits, describe
-from complaintwait.kinds import search
+from complaintwait.kinds import no_match, search
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
 
@@ -161,9 +161,10 @@ def kinds(
     top: Annotated[int, typer.Option(min=1)] = 15,
 ) -> None:
     """List the city's own names for a complaint, most common first."""
-    found, _ = search(_waits(model).kinds, words)
+    known = _waits(model).kinds
+    found = search(known, words).kinds
     if found.empty:
-        raise _fail(f"no kind of complaint matches {words!r}; try fewer or other words")
+        raise _fail(no_match(known, words))
     for row in found.head(top).itertuples():
         typer.echo(f"{row.requests:>7,}  {row.agency:<6} {row.type}: {row.detail or 'no detail'}")
 
@@ -185,6 +186,8 @@ def check(
         match = waits.find(words, borough.lower() if borough else None)
     except data.DataError as error:
         raise _fail(str(error)) from error
+    if match.unused:
+        typer.echo(f"No kind of complaint has all your words. Left out: {', '.join(match.unused)}.")
     typer.echo(f"{match.title()}. {match.curve.rows:,} requests, {waits.first} to {waits.last}.")
     for line in describe(match.curve, open_days):
         typer.echo(line)
