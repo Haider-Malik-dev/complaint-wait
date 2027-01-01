@@ -125,6 +125,20 @@ def test_requests_that_are_never_closed_are_not_given_a_figure():
     assert describe(curve)[0] == "More than half stay open longer than the 9 days covered."
 
 
+def test_a_wait_beyond_the_records_is_not_said_to_be_over():
+    curve = kaplan_meier([1, 2, 3, 9, 9, 9], [True, True, True, False, False, False])
+    assert describe(curve, 9)[1].startswith("After 9 days, about 50 in 100 are still open")
+    assert describe(curve, 400)[1:] == [
+        "After 9 days, about 50 in 100 were still open. "
+        "The records go no further, so nothing is known about 14 months."
+    ]
+
+
+def test_hardly_any_closed_is_not_all_still_open():
+    curve = kaplan_meier([1, *[500] * 999], np.ones(1000, bool))
+    assert "more than 99 in 100 are still open" in describe(curve, 3)[1]
+
+
 @pytest.fixture(scope="module")
 def waits(table):
     moment = pd.Timestamp("2025-06-01")

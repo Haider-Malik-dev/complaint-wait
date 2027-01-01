@@ -132,8 +132,11 @@ def _by(days: float, more: bool = False) -> str:
 
 
 def in_a_hundred(share: float) -> str:
+    """Without ever saying none or all, which would be a claim about every request."""
     if share < 0.01:
         return "fewer than 1 in 100"
+    if round(100 * share) == 100:
+        return "more than 99 in 100"
     return f"about {round(100 * share)} in 100"
 
 
@@ -151,8 +154,15 @@ def describe(curve: Curve, already: float | None = None) -> list[str]:
         return lines
     left = float(curve.still_open(already))
     wait = length(already)
-    if left <= 0 or already > curve.longest:
-        return [*lines, f"None of the {curve.rows} requests was still open after {wait}."]
+    if left <= 0:
+        return [*lines, f"None of the {curve.rows:,} requests was still open after {wait}."]
+    if already > curve.longest:
+        # The records end here. Those still open then may be open to this day.
+        return [
+            *lines,
+            f"After {length(curve.longest)}, {in_a_hundred(left)} were still open. "
+            f"The records go no further, so nothing is known about {wait}.",
+        ]
     verdict = next(name for least, name in VERDICTS if round(left, 2) >= least)
     lines.append(f"After {wait}, {in_a_hundred(left)} are still open: {verdict}.")
     half, most = (curve.within(share, already) - already for share in (0.5, 0.9))
