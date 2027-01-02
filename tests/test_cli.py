@@ -119,6 +119,19 @@ def test_tuning_can_be_done_in_parts(folder, tmp_path):
     assert "unknown candidate" in run(app, ["tune", "--data", str(folder), "--only", "x"]).output
 
 
+@pytest.mark.parametrize("command", ["tune", "evaluate"])
+def test_a_report_that_cannot_be_written_is_noticed_first(command, folder, tmp_path, monkeypatch):
+    def too_late(*args):
+        raise AssertionError("minutes of fitting would be lost")
+
+    monkeypatch.setattr(ev, command, too_late)
+    taken = tmp_path / "scores.json"
+    taken.mkdir()
+    result = run(app, [command, "--data", str(folder), "--out", str(taken)])
+    assert result.exit_code == 2, result.output
+    assert f"cannot write {taken}: " in result.stderr
+
+
 def test_evaluate_writes_the_report(folder, tmp_path, monkeypatch):
     monkeypatch.setitem(ev.CANDIDATES, ev.LEARNED, lambda: HazardModel(trees=5))
     out = tmp_path / "scores.json"

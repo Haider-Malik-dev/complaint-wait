@@ -50,8 +50,19 @@ def _waits(model: Path) -> Waits:
     return waits
 
 
+def _writable(path: Path) -> None:
+    """Try the file a command will write before the minutes it takes to fill it."""
+    new = not path.exists()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.open("ab").close()
+    except OSError as error:
+        raise _fail(f"cannot write {path}: {error.strerror}") from error
+    if new:
+        path.unlink()
+
+
 def _write(report: dict, out: Path) -> None:
-    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     typer.echo(f"saved {out}")
 
@@ -90,9 +101,10 @@ def tune(
     """Score the candidates on requests made in the second half of 2024."""
     from complaintwait import evaluate as ev  # here and below: slow to load, not needed to check
 
-    table, _, _ = _load(folder)
     if unknown := set(only or []) - set(ev.CANDIDATES):
         raise _fail(f"unknown candidate {', '.join(unknown)}; known: {', '.join(ev.CANDIDATES)}")
+    _writable(out)
+    table, _, _ = _load(folder)
     known = json.loads(out.read_text(encoding="utf-8")) if only and out.exists() else {}
     _write(known | ev.tune(table, only or list(ev.CANDIDATES), typer.echo), out)
 
@@ -102,6 +114,7 @@ def evaluate(folder: DataPath = DEFAULT_DATA, out: Path = Path("reports/scores.j
     """Score the models on requests made from January to June 2025."""
     from complaintwait import evaluate as ev
 
+    _writable(out)
     table, fetched, rules = _load(folder)
     try:
         report = {"cleaning": rules} | ev.evaluate(table, fetched)
